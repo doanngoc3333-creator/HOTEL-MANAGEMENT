@@ -108,6 +108,10 @@ public class LoginFrame extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
+        if (args.length > 0 && "--database".equals(args[0])) {
+            SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
+        } else {
+            DemoBooking.main(args);
+        }
     }
 }

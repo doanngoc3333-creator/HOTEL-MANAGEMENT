@@ -1197,7 +1197,11 @@ public class HotelManagementUI {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(HotelManagementUI::new);
+        if (args.length > 0 && "--database".equals(args[0])) {
+            SwingUtilities.invokeLater(HotelManagementUI::new);
+        } else {
+            DemoBooking.main(args);
+        }
     }
 }
 
