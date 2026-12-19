@@ -108,10 +108,7 @@ public class LoginFrame extends JFrame {
     }
 
     public static void main(String[] args) {
-        if (args.length > 0 && "--database".equals(args[0])) {
-            SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
-        } else {
-            DemoBooking.main(args);
-        }
+        HotelManagementUI.setDatabaseMode(args.length > 0 && "--database".equals(args[0]));
+        SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
     }
 }

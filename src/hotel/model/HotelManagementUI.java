@@ -23,7 +23,9 @@ import java.util.Map;
 
 public class HotelManagementUI {
 
-    private final HotelAppDAO dao = new HotelAppDAO();
+    private static boolean databaseMode = false;
+    public static void setDatabaseMode(boolean enabled) { databaseMode = enabled; }
+    private final HotelAppDAO dao = databaseMode ? new HotelAppDAO() : new DemoHotelDAO();
 
     // ================= SHARED DATA FOR TAB 1 =================
     private final DefaultTableModel roomTableModel = new DefaultTableModel(
@@ -791,6 +793,13 @@ public class HotelManagementUI {
 
     private void loadReservationsTable() {
         reservationTableModel.setRowCount(0);
+        if (dao instanceof DemoHotelDAO) {
+            for (DemoHotelDAO.DemoReservation r : ((DemoHotelDAO) dao).reservations()) {
+                reservationTableModel.addRow(new Object[]{r.id, r.guest, r.phone, "Standard", r.room,
+                        r.start, r.end, r.status});
+            }
+            return;
+        }
         String sql = "SELECT r.Reservation_ID, g.Name AS guest_name, MIN(gp.Phone) AS phone, " +
                 "rt.Name AS room_type_name, COALESCE(r.Room_Number, s.Room_Number) AS room_number, r.StartDate, r.EndDate, r.BookingStatus " +
                 "FROM Reservation r " +
@@ -828,6 +837,19 @@ public class HotelManagementUI {
         }
         int mRow = reservationTable.convertRowIndexToModel(row);
         long resId = ((Number) reservationTableModel.getValueAt(mRow, 0)).longValue();
+        if (dao instanceof DemoHotelDAO) {
+            try {
+                DemoHotelDAO demo = (DemoHotelDAO) dao;
+                demo.checkIn(resId);
+                DemoHotelDAO.DemoReservation r = demo.get(resId);
+                loadReservationsTable();
+                JOptionPane.showMessageDialog(null, "Demo check-in: room " + r.room + " at " + r.start +
+                        " (simulated planned time; data is temporary).");
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage(), "Demo Notice", JOptionPane.WARNING_MESSAGE);
+            }
+            return;
+        }
         try (Connection conn = DatabaseConnection.getConnection()) {
             int hotelId;
             int typeId;
@@ -941,6 +963,19 @@ public class HotelManagementUI {
         }
         int mRow = reservationTable.convertRowIndexToModel(row);
         long resId = ((Number) reservationTableModel.getValueAt(mRow, 0)).longValue();
+        if (dao instanceof DemoHotelDAO) {
+            try {
+                DemoHotelDAO demo = (DemoHotelDAO) dao;
+                demo.checkOut(resId);
+                DemoHotelDAO.DemoReservation r = demo.get(resId);
+                loadReservationsTable();
+                JOptionPane.showMessageDialog(null, "Demo check-out: room " + r.room + " at " + r.end +
+                        " (simulated planned time; data is temporary).");
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage(), "Demo Notice", JOptionPane.WARNING_MESSAGE);
+            }
+            return;
+        }
         try (Connection conn = DatabaseConnection.getConnection()) {
             long stayId, invoiceId;
             int hotelId, typeId;
@@ -1072,6 +1107,10 @@ public class HotelManagementUI {
     }
 
     private void recordPaymentForSelectedReservation() {
+        if (dao instanceof DemoHotelDAO) {
+            JOptionPane.showMessageDialog(null, "Payment is not available in the temporary offline demo.");
+            return;
+        }
         int row = reservationTable.getSelectedRow();
         if (row < 0) {
             JOptionPane.showMessageDialog(null, "Please select a reservation first.");
@@ -1172,6 +1211,15 @@ public class HotelManagementUI {
         }
         int mRow = reservationTable.convertRowIndexToModel(row);
         long resId = ((Number) reservationTableModel.getValueAt(mRow, 0)).longValue();
+        if (dao instanceof DemoHotelDAO) {
+            try {
+                ((DemoHotelDAO) dao).delete(resId);
+                loadReservationsTable();
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage(), "Demo Notice", JOptionPane.WARNING_MESSAGE);
+            }
+            return;
+        }
         int confirm = JOptionPane.showConfirmDialog(null,
                 "Delete Reservation #" + resId + "?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
@@ -1197,11 +1245,7 @@ public class HotelManagementUI {
     }
 
     public static void main(String[] args) {
-        if (args.length > 0 && "--database".equals(args[0])) {
-            SwingUtilities.invokeLater(HotelManagementUI::new);
-        } else {
-            DemoBooking.main(args);
-        }
+        setDatabaseMode(args.length > 0 && "--database".equals(args[0]));
+        SwingUtilities.invokeLater(HotelManagementUI::new);
     }
 }
-

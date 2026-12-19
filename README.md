@@ -82,3 +82,13 @@ For an existing database, back it up and run `Database/migrate_reservation_times
 once before running the updated app. Existing date-only times become midnight;
 review them and manually handle old pending bookings without assigned rooms.
 For a fresh database, use the full setup script instead (it drops existing data).
+
+## Offline demo on the main interface
+
+Run `hotel.model.LoginFrame` or `hotel.model.HotelManagementUI` without arguments
+for the same main interface with temporary in-memory demo data. No MySQL is used.
+In Search & Booking, the demo supports room search, reservations and simulated
+check-in/check-out; their shown times are the planned reservation times, not
+actual timestamps. Data disappears when the app closes. Other management,
+payment and guest editing operations are not supported in this demo.
+Run either launcher with `--database` to use the real MySQL-backed system.
